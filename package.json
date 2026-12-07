@@ -1,0 +1,40 @@
+{
+  "name": "cacheaudit",
+  "version": "0.1.0",
+  "description": "Local prompt-cache pass-through probe and ~/.claude + ~/.codex usage log analyzer",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "cacheaudit": "./bin/cacheaudit.mjs"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./probe": "./src/probe.mjs",
+    "./analyze": "./src/analyze.mjs",
+    "./pricing": "./src/pricing.mjs",
+    "./redact": "./src/redact.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "prompt-cache",
+    "llm",
+    "anthropic",
+    "openai",
+    "claude-code",
+    "codex",
+    "cli",
+    "audit"
+  ]
+}
