@@ -128,6 +128,41 @@ function normalizeHeaderLookup(headers) {
   return map;
 }
 
+function extractSignedReceipt(headerMap, bodyObj) {
+  const isReceiptCandidate = (val) =>
+    Boolean(
+      val &&
+        typeof val === 'object' &&
+        !Array.isArray(val) &&
+        val.payload &&
+        typeof val.payload === 'object' &&
+        !Array.isArray(val.payload) &&
+        typeof val.signature === 'string' &&
+        val.signature.trim().length > 0
+    );
+
+  for (const headerKey of ['x-cacheaudit-receipt', 'x-signed-receipt', 'x-receipt']) {
+    const raw = headerMap.get(headerKey);
+    if (!raw || raw.length > 16384) continue;
+    const trimmed = raw.trim();
+    try {
+      const parsed = trimmed.startsWith('{')
+        ? JSON.parse(trimmed)
+        : JSON.parse(Buffer.from(trimmed, 'base64url').toString('utf8'));
+      if (isReceiptCandidate(parsed)) return parsed;
+    } catch {
+      // Ignore malformed optional receipt headers.
+    }
+  }
+
+  if (bodyObj && typeof bodyObj === 'object') {
+    if (isReceiptCandidate(bodyObj.receipt)) return bodyObj.receipt;
+    if (isReceiptCandidate(bodyObj.signed_receipt)) return bodyObj.signed_receipt;
+  }
+
+  return null;
+}
+
 function extractBilledCost(headerMap, bodyObj, explicitBilledCost) {
   if (explicitBilledCost !== undefined && explicitBilledCost !== null) {
     return toNonNegFloat(explicitBilledCost);
@@ -551,6 +586,7 @@ async function executeTurn({
         null,
         rawResponse.billedCostUsd ?? streamResult.billedCostFromStream
       );
+      const receipt = extractSignedReceipt(headerMap, null);
       return {
         turn,
         status,
@@ -561,6 +597,7 @@ async function executeTurn({
         ttftMs: rawResponse.ttftMs ?? streamResult.ttftMs,
         totalLatencyMs: rawResponse.totalLatencyMs ?? streamResult.totalLatencyMs,
         billedCostUsd,
+        receipt,
       };
     }
 
@@ -600,6 +637,7 @@ async function executeTurn({
       jsonBody,
       rawResponse.billedCostUsd
     );
+    const receipt = extractSignedReceipt(headerMap, jsonBody);
 
     return {
       turn,
@@ -611,6 +649,7 @@ async function executeTurn({
       ttftMs,
       totalLatencyMs,
       billedCostUsd,
+      receipt,
     };
   } finally {
     if (timer) clearTimeout(timer);
@@ -886,7 +925,8 @@ export async function runProbe(options = {}) {
     thresholds: options.thresholds,
   });
 
-  return {
+  const capturedReceipt = turn2.receipt || turn1.receipt || null;
+  const report = {
     mode: 'probe',
     schemaVersion: '1.0',
     timestamp: new Date().toISOString(),
@@ -932,4 +972,10 @@ export async function runProbe(options = {}) {
       },
     },
   };
+
+  if (capturedReceipt) {
+    report.receipt = capturedReceipt;
+  }
+
+  return report;
 }

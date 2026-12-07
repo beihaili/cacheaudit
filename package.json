@@ -16,7 +16,9 @@
     "./probe": "./src/probe.mjs",
     "./analyze": "./src/analyze.mjs",
     "./pricing": "./src/pricing.mjs",
-    "./redact": "./src/redact.mjs"
+    "./redact": "./src/redact.mjs",
+    "./receipt": "./src/receipt.mjs",
+    "./share-card": "./src/share-card.mjs"
   },
   "files": [
     "bin/",

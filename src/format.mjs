@@ -189,36 +189,80 @@ export function formatAnalyzeReport(report, { color } = {}) {
   return `${lines.join('\n')}\n`;
 }
 
+export function formatReceiptVerificationReport(result, { color } = {}) {
+  const ansi = useAnsi(color);
+  const statusLabel = result.verified ? 'VERIFIED' : 'INVALID';
+  const statusCode = result.verified ? '32;1' : '31;1';
+
+  const lines = [];
+  lines.push(paint('cacheaudit --verify-receipt', '1', ansi));
+  lines.push(`Status           : ${paint(statusLabel, statusCode, ansi)} (${result.alg || 'Ed25519'})`);
+  lines.push(`Summary          : ${result.summary}`);
+  if (result.keyId) {
+    lines.push(`Key ID           : ${result.keyId} (${result.publicKeyFingerprint})`);
+  }
+  if (result.receiptId) {
+    lines.push(`Receipt ID       : ${result.receiptId}`);
+  }
+  if (result.receiptType) {
+    lines.push(`Receipt Type     : ${result.receiptType}`);
+  }
+  if (result.issuedAt) {
+    lines.push(`Issued At        : ${result.issuedAt}`);
+  }
+  if (result.issuer) {
+    lines.push(`Issuer           : ${result.issuer}`);
+  }
+  if (result.reason) {
+    lines.push(`Failure Reason   : ${result.reason}`);
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
 export function formatHelpText(version) {
   return `cacheaudit v${version} — Local prompt-cache pass-through probe & usage log analyzer
 
 Usage:
-  cacheaudit --probe [options]       Run a 2-turn fixed-prefix prompt-cache probe (<30s)
-  cacheaudit --analyze [options]     Analyze ~/.claude/projects/**/*.jsonl & ~/.codex/ logs
+  cacheaudit --probe [options]         Run a 2-turn fixed-prefix prompt-cache probe (<30s)
+  cacheaudit --analyze [options]       Analyze ~/.claude/projects/**/*.jsonl & ~/.codex/ logs
+  cacheaudit --share-card --out <svg>  Render a cyber-audit SVG savings card (dark/light)
+  cacheaudit --verify-receipt [opts]   Verify a gateway Ed25519 signed receipt offline
 
 Probe Options:
-  --provider <anthropic|openai>      Target API protocol (auto-inferred from model/base-url)
-  --base-url <url>                   Endpoint base URL (default: env or official API URL)
-  --api-key <key>                    API key (prefer ANTHROPIC_API_KEY / OPENAI_API_KEY env)
-  --model <name>                     Model name (default: claude-sonnet-4-5 / gpt-5.2)
-  --prefix-tokens <n>                Fixed prefix size in approximate tokens (default: 2200)
-  --timeout <ms>                     Per-turn timeout in ms (default: 15000)
-  --settle-ms <ms>                   Delay between Turn 1 and Turn 2 in ms (default: 300)
-  --no-stream                        Disable SSE streaming (measure non-streaming JSON)
-  --strict                           Exit 2 on skimming, exit 1 on warn
+  --provider <anthropic|openai>        Target API protocol (auto-inferred from model/base-url)
+  --base-url <url>                     Endpoint base URL (default: env or official API URL)
+  --api-key <key>                      API key (prefer ANTHROPIC_API_KEY / OPENAI_API_KEY env)
+  --model <name>                       Model name (default: claude-sonnet-4-5 / gpt-5.2)
+  --prefix-tokens <n>                  Fixed prefix size in approximate tokens (default: 2200)
+  --timeout <ms>                       Per-turn timeout in ms (default: 15000)
+  --settle-ms <ms>                     Delay between Turn 1 and Turn 2 in ms (default: 300)
+  --no-stream                          Disable SSE streaming (measure non-streaming JSON)
+  --strict                             Exit 2 on skimming or invalid receipt, exit 1 on warn
 
 Analyze Options:
-  --source <all|claude|codex>        Log sources to scan (default: all)
-  --claude-dir <path>                Override ~/.claude/projects directory
-  --codex-dir <path>                 Override ~/.codex directory
-  --days <n>                         Only include records from the last N days
-  --since <ISO-date>                 Only include records on/after timestamp
-  --until <ISO-date>                 Only include records on/before timestamp
+  --source <all|claude|codex>          Log sources to scan (default: all)
+  --claude-dir <path>                  Override ~/.claude/projects directory
+  --codex-dir <path>                   Override ~/.codex directory
+  --days <n>                           Only include records from the last N days
+  --since <ISO-date>                   Only include records on/after timestamp
+  --until <ISO-date>                   Only include records on/before timestamp
+
+Share Card & Offline Receipt Options:
+  --share-card                         Render an XML-escaped, zero-external-asset SVG card
+  -o, --out <file.svg>                 Write rendered SVG card to file (stdout if omitted)
+  --theme <dark|light>                 Card color theme (default: dark)
+  --title <text>                       Optional custom card title
+  --label <text>                       Optional custom subtitle/environment label
+  --input <report.json>                Render SVG card from a saved cacheaudit --json report
+  --receipt <file.json>                Gateway Ed25519 signed receipt JSON for Verified badge
+  --pubkey <hex|pem|file>              Trusted Ed25519 public key (hex, SPKI PEM, JWK, or file)
+  --verify-receipt                     Verify --receipt against --pubkey offline (exit 0/2)
 
 Common Options:
-  --pricing <file.json>              Optional custom model pricing JSON overrides
-  --json                             Emit machine-readable JSON output
-  -h, --help                         Show this help message
-  -v, --version                      Show version
+  --pricing <file.json>                Optional custom model pricing JSON overrides
+  --json                               Emit machine-readable JSON output
+  -h, --help                           Show this help message
+  -v, --version                        Show version
 `;
 }
