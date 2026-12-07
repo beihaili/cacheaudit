@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Verify zero runtime dependencies
+        run: |
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+            const deps = Object.keys(pkg.dependencies || {});
+            if (deps.length > 0) {
+              throw new Error('Expected zero runtime dependencies, found: ' + deps.join(', '));
+            }
+            console.log('Zero runtime dependencies verified.');
+          "
+
+      - name: Run unit test suite
+        run: npm test
+
+      - name: CLI smoke check
+        run: |
+          node bin/cacheaudit.mjs --version
+          node bin/cacheaudit.mjs --help > /dev/null
+
+      - name: Verify package tarball contents
+        run: npm pack --dry-run
