@@ -25,11 +25,11 @@ npx cacheaudit --analyze --days 30 --share-card --theme dark --out cache-audit-d
 
 # Run a 2-turn prompt-cache pass-through probe against an Anthropic-compatible endpoint
 export ANTHROPIC_API_KEY="your-api-key"
-npx cacheaudit --probe --model claude-sonnet-4-5
+npx cacheaudit --probe --model claude-sonnet-5-5
 
 # Run a probe against an OpenAI-compatible endpoint
 export OPENAI_API_KEY="your-api-key"
-npx cacheaudit --probe --provider openai --model gpt-5.2
+npx cacheaudit --probe --provider openai --model gpt-6.1-sol
 ```
 
 ## Sample SVG Cards
@@ -53,14 +53,14 @@ Generated directly by `cacheaudit --analyze --days 30 --share-card`:
 export ANTHROPIC_API_KEY="your-api-key"
 npx cacheaudit --probe \
   --base-url https://api.example.com \
-  --model claude-sonnet-4-5 \
+  --model claude-sonnet-5-5 \
   --strict
 
 # Non-streaming JSON mode with machine-readable output
 npx cacheaudit --probe \
   --provider openai \
   --base-url https://api.example.com \
-  --model gpt-5.2 \
+  --model gpt-6.1-sol \
   --no-stream \
   --json
 ```
@@ -146,17 +146,19 @@ Expected signed receipt JSON envelope:
 }
 ```
 
-### 5. Custom Pricing Overrides (`--pricing`)
+### 5. Reference Pricing & Custom Overrides (`--pricing`)
 
-Pass `--pricing pricing.json` to override reference public list pricing (USD per 1M tokens):
+Built-in reference public list pricing (base tier, USD per 1M tokens) covers Anthropic Claude 5.x (`claude-fable-5-2`, `claude-fable-5-1`, `claude-fable-5`, `claude-opus-5-5`, `claude-opus-5`, `claude-sonnet-5-5`, `claude-sonnet-5`, `claude-haiku-5-5`), Claude 4.x / 3.x, and OpenAI GPT-6.x (`gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6.1-terra`, `gpt-6-luna`), GPT-5.x / Codex, GPT-4.1 / 4o, and `o3` / `o4-mini`.
+
+Pass `--pricing pricing.json` to override or add custom model pricing:
 
 ```json
 {
-  "claude-sonnet-4-5": {
+  "claude-sonnet-5-5": {
     "provider": "anthropic",
-    "inputPerMTok": 3.0,
-    "outputPerMTok": 15.0,
-    "cacheReadMultiplier": 0.1,
+    "inputPerMTok": 2.0,
+    "outputPerMTok": 10.0,
+    "cacheReadMultiplier": 0.05,
     "cacheWrite5mMultiplier": 1.25,
     "cacheWrite1hMultiplier": 2.0
   }
