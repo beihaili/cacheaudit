@@ -20,6 +20,14 @@
     "./receipt": "./src/receipt.mjs",
     "./share-card": "./src/share-card.mjs"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/beihaili/cacheaudit.git"
+  },
+  "homepage": "https://github.com/beihaili/cacheaudit#readme",
+  "bugs": {
+    "url": "https://github.com/beihaili/cacheaudit/issues"
+  },
   "files": [
     "bin/",
     "src/",
@@ -27,7 +35,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "preflight": "node scripts/release-preflight.mjs"
   },
   "keywords": [
     "prompt-cache",

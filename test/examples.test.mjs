@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -73,4 +74,14 @@ test('packaging: MIT LICENSE, README, sample dark/light SVG cards, and CI workfl
   assert.match(ci, /npm test/);
   assert.match(ci, /actions\/checkout@v4/);
   assert.match(ci, /actions\/setup-node@v4/);
+
+  assert.equal(pkg.repository?.type, 'git');
+  assert.match(String(pkg.repository?.url || ''), /^git\+https:\/\/github\.com\/[^/]+\/cacheaudit\.git$/);
+  assert.match(String(pkg.homepage || ''), /^https:\/\/github\.com\/[^/]+\/cacheaudit#readme$/);
+  assert.match(String(pkg.bugs?.url || ''), /^https:\/\/github\.com\/[^/]+\/cacheaudit\/issues$/);
+  assert.equal(pkg.scripts?.preflight, 'node scripts/release-preflight.mjs');
+
+  const preflightPath = join(REPO_ROOT, 'scripts', 'release-preflight.mjs');
+  assert.equal(existsSync(preflightPath), true);
+  execFileSync(process.execPath, ['--check', preflightPath]);
 });
